@@ -164,34 +164,7 @@ To prevent cloud hosts from flagging the service for outbound port scanning, the
 
 ---
 
-## ☁️ Deployment Guide
 
-### Option 1: 1-Click Deploy on Render
-Click the button below to deploy on Render's free tier:
-
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/anurags-007/Port-Scanner)
-
-Or link this repository on Render using the included [render.yaml](render.yaml) blueprint.
-
-### Option 2: Docker Container
-```bash
-# Build Docker image
-docker build -t port-scanner .
-
-# Run container
-docker run -d -p 8000:8000 --name port-scanner-app port-scanner
-```
-
-### Option 3: Railway / Fly.io
-```bash
-# Deploy with Railway CLI
-railway up
-
-# Deploy with Fly.io
-fly launch
-```
-
----
 
 ## 🧪 Automated Testing & CI
 
