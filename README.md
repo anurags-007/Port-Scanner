@@ -4,8 +4,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Docker Ready](https://img.shields.io/badge/docker-ready-2496ED.svg?logo=docker&logoColor=white)](Dockerfile)
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/anurags-007/Port-Scanner)
 
 A high-performance, asynchronous network reconnaissance tool engineered in Python. Built with non-blocking `asyncio` sockets, `rich` terminal UI, service fingerprinting, SSL/TLS certificate inspection, and a real-time web dashboard with SSE (Server-Sent Events) streaming.
 
