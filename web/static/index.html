@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Port-Scanner v2.0 | Asynchronous Reconnaissance</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --accent: #00f0ff;
+      --accent-glow: rgba(0, 240, 255, 0.25);
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.2);
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: rgba(17, 24, 39, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent), #3b82f6);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #000;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .brand-badge {
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      font-size: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      font-family: var(--font-mono);
+    }
+
+    .api-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    /* Disclaimer Banner */
+    .disclaimer-banner {
+      background: rgba(245, 158, 11, 0.1);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      padding: 0.5rem 2rem;
+      font-size: 0.825rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      text-align: center;
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    input[type="text"], input[type="number"], select {
+      background: #0b1120;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* Presets Pills */
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.3rem;
+    }
+
+    .pill {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill:hover, .pill.active {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* Action Buttons */
+    .action-row {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 0.75rem 1.75rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      color: #000;
+      box-shadow: 0 4px 15px var(--accent-glow);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.15);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    /* Progress & Metrics */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric-card {
+      background: #0b1120;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.9rem 1.2rem;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      font-family: var(--font-mono);
+      margin-top: 0.25rem;
+    }
+
+    .metric-value.highlight {
+      color: var(--success);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #1f2937;
+      border-radius: 9999px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      transition: width 0.15s ease-out;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* Results Table */
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: #0b1120;
+      padding: 0.85rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid #1f2937;
+      font-family: var(--font-mono);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .badge-open {
+      background: var(--success-glow);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge-tls {
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.725rem;
+      margin-right: 0.35rem;
+    }
+
+    .banner-text {
+      color: #94a3b8;
+      font-size: 0.85rem;
+      max-width: 450px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Empty state */
+    .empty-state {
+      padding: 3rem 1rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div class="brand-title">Port-Scanner</div>
+      <div class="brand-badge">v2.0 Async</div>
+    </div>
+    <div class="api-status">
+      <div class="status-dot"></div>
+      <span id="apiStatusText">Engine Ready</span>
+    </div>
+  </header>
+
+  <div class="disclaimer-banner">
+    🛡️ <strong>Authorized Security Audits Only:</strong> Scanning third-party infrastructure without explicit consent is strictly prohibited.
+  </div>
+
+  <main>
+    <!-- Scan Configuration -->
+    <div class="card">
+      <div class="card-title">🎯 Scan Configuration</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="targetInput">Target Host / IP / CIDR</label>
+          <input type="text" id="targetInput" placeholder="scanme.nmap.org or 192.168.1.1" value="scanme.nmap.org">
+        </div>
+
+        <div class="form-group">
+          <label for="portsInput">Ports / Scope</label>
+          <input type="text" id="portsInput" placeholder="80,443 or 1-100" value="21,22,80,443,3306,8080">
+          <div class="preset-pills">
+            <span class="pill" onclick="setPreset('top10')">Top 10</span>
+            <span class="pill" onclick="setPreset('top20')">Top 20</span>
+            <span class="pill" onclick="setPreset('web')">Web (80,443,8080,8443)</span>
+            <span class="pill" onclick="setPreset('db')">DB (3306,5432,6379,27017)</span>
+            <span class="pill" onclick="setPreset('std')">1-100 Range</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="timeoutInput">Socket Timeout (Seconds)</label>
+          <input type="number" id="timeoutInput" min="0.2" max="5.0" step="0.1" value="1.5">
+          <label class="toggle-row">
+            <input type="checkbox" id="tlsCheckbox" checked>
+            <span>Enable SSL/TLS Certificate Inspection</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="startBtn" class="btn btn-primary" onclick="startScan()">
+          <span>⚡ Launch Async Scan</span>
+        </button>
+        <button id="cancelBtn" class="btn btn-secondary" onclick="cancelScan()" style="display:none;">
+          <span>✖ Stop Scan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Metrics & Progress -->
+    <div class="card">
+      <div class="metrics-bar">
+        <div class="metric-card">
+          <div class="metric-label">Tasks Progress</div>
+          <div class="metric-value" id="metricProgress">0 / 0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Open Ports Found</div>
+          <div class="metric-value highlight" id="metricOpen">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Elapsed Time</div>
+          <div class="metric-value" id="metricTime">0.00s</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Status</div>
+          <div class="metric-value" id="metricStatus" style="font-size: 1.1rem; color: var(--accent);">IDLE</div>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+
+      <!-- Action toolbar for results -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <div class="card-title" style="margin-bottom: 0;">📋 Discovered Services</div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary" onclick="exportData('json')" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+            💾 Export JSON
+          </button>
+          <button class="btn btn-secondary" onclick="exportData('csv')" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+            📊 Export CSV
+          </button>
+          <button class="btn btn-secondary" onclick="clearResults()" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+            🧹 Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Target IP</th>
+              <th>Port</th>
+              <th>Status</th>
+              <th>Service</th>
+              <th>Latency</th>
+              <th>Banner / TLS Inspection</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTableBody">
+            <tr id="emptyRow">
+              <td colspan="6" class="empty-state">No scan running. Configure your target and launch above.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Port-Scanner v2.0.0 &bull; Built with Python asyncio, FastAPI &amp; Rich &bull; Open Source under MIT License
+  </footer>
+
+  <script>
+    let eventSource = null;
+    let scanResults = [];
+    let scanStartTime = null;
+    let timerInterval = null;
+
+    function setPreset(type) {
+      const portsInput = document.getElementById('portsInput');
+      if (type === 'top10') portsInput.value = '21,22,23,25,80,110,139,443,445,3389';
+      if (type === 'top20') portsInput.value = '21,22,23,25,53,80,110,135,139,143,443,445,993,995,1723,3306,3389,5900,8080,8443';
+      if (type === 'web') portsInput.value = '80,443,8000,8080,8443,8888,9000';
+      if (type === 'db') portsInput.value = '1433,1521,3306,5432,6379,27017';
+      if (type === 'std') portsInput.value = '1-100';
+    }
+
+    function clearResults() {
+      scanResults = [];
+      document.getElementById('resultsTableBody').innerHTML = `
+        <tr id="emptyRow">
+          <td colspan="6" class="empty-state">No open ports recorded.</td>
+        </tr>
+      `;
+      document.getElementById('metricProgress').innerText = '0 / 0';
+      document.getElementById('metricOpen').innerText = '0';
+      document.getElementById('metricTime').innerText = '0.00s';
+      document.getElementById('progressBar').style.width = '0%';
+      document.getElementById('metricStatus').innerText = 'IDLE';
+    }
+
+    function startScan() {
+      const target = document.getElementById('targetInput').value.trim();
+      const ports = document.getElementById('portsInput').value.trim();
+      const timeout = document.getElementById('timeoutInput').value;
+      const enableTls = document.getElementById('tlsCheckbox').checked;
+
+      if (!target) {
+        alert('Please enter a target host or IP.');
+        return;
+      }
+
+      clearResults();
+      document.getElementById('startBtn').disabled = true;
+      document.getElementById('cancelBtn').style.display = 'inline-flex';
+      document.getElementById('metricStatus').innerText = 'SCANNING';
+      document.getElementById('metricStatus').style.color = 'var(--accent)';
+
+      scanStartTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = ((Date.now() - scanStartTime) / 1000).toFixed(2);
+        document.getElementById('metricTime').innerText = `${elapsed}s`;
+      }, 100);
+
+      const params = new URLSearchParams({
+        target: target,
+        ports: ports,
+        timeout: timeout,
+        enable_tls: enableTls
+      });
+
+      const streamUrl = `/api/scan/stream?${params.toString()}`;
+      eventSource = new EventSource(streamUrl);
+
+      eventSource.addEventListener('start', (e) => {
+        const data = JSON.parse(e.data);
+        document.getElementById('metricProgress').innerText = `0 / ${data.total_tasks}`;
+      });
+
+      eventSource.addEventListener('progress', (e) => {
+        const data = JSON.parse(e.data);
+        document.getElementById('metricProgress').innerText = `${data.completed} / ${data.total}`;
+        const pct = Math.round((data.completed / data.total) * 100);
+        document.getElementById('progressBar').style.width = `${pct}%`;
+      });
+
+      eventSource.addEventListener('port_open', (e) => {
+        const portData = JSON.parse(e.data).data;
+        scanResults.push(portData);
+        document.getElementById('metricOpen').innerText = scanResults.length;
+        renderPortRow(portData);
+      });
+
+      eventSource.addEventListener('complete', (e) => {
+        const data = JSON.parse(e.data);
+        finishScan('COMPLETED', 'var(--success)');
+      });
+
+      eventSource.onerror = (err) => {
+        console.error('SSE Error:', err);
+        finishScan('FINISHED / DISCONNECTED', 'var(--warning)');
+      };
+    }
+
+    function finishScan(statusText, color) {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+      clearInterval(timerInterval);
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('cancelBtn').style.display = 'none';
+      document.getElementById('metricStatus').innerText = statusText;
+      document.getElementById('metricStatus').style.color = color;
+      document.getElementById('progressBar').style.width = '100%';
+    }
+
+    function cancelScan() {
+      finishScan('CANCELLED', 'var(--danger)');
+    }
+
+    function renderPortRow(item) {
+      const tbody = document.getElementById('resultsTableBody');
+      const emptyRow = document.getElementById('emptyRow');
+      if (emptyRow) emptyRow.remove();
+
+      let bannerHtml = item.banner ? `<span class="banner-text">${escapeHtml(item.banner)}</span>` : '<span style="color:#64748b">-</span>';
+      
+      if (item.tls) {
+        const tls = item.tls;
+        let tlsInfo = `[${escapeHtml(tls.version || 'TLS')}|${escapeHtml(tls.cipher || '')}]`;
+        if (tls.san && tls.san.length) {
+          tlsInfo += ` SAN: ${escapeHtml(tls.san.slice(0, 2).join(', '))}`;
+        }
+        bannerHtml = `<span class="badge-tls">${tlsInfo}</span> ${bannerHtml}`;
+      }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(item.target)}</strong><br><small style="color:#64748b;">${escapeHtml(item.ip)}</small></td>
+        <td style="color:var(--accent); font-weight:700;">${item.port}</td>
+        <td><span class="badge-open">OPEN</span></td>
+        <td style="color:#38bdf8;">${escapeHtml(item.service)}</td>
+        <td style="color:#94a3b8;">${item.latency_ms}ms</td>
+        <td>${bannerHtml}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+      });
+    }
+
+    function exportData(format) {
+      if (!scanResults.length) {
+        alert('No open ports to export.');
+        return;
+      }
+
+      if (format === 'json') {
+        const blob = new Blob([JSON.stringify(scanResults, null, 2)], { type: 'application/json' });
+        downloadBlob(blob, `scan_results_${Date.now()}.json`);
+      } else if (format === 'csv') {
+        const headers = ["Target", "IP", "Port", "Protocol", "Status", "Service", "Latency_ms", "Banner"];
+        const rows = scanResults.map(r => [
+          r.target, r.ip, r.port, r.protocol, r.status, r.service, r.latency_ms, (r.banner || '').replace(/"/g, '""')
+        ].map(val => `"${val}"`).join(','));
+        const csvContent = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        downloadBlob(blob, `scan_results_${Date.now()}.csv`);
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
